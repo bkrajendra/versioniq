@@ -1,0 +1,24 @@
+{
+  "name": "versioniq",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tailwindcss -i ./input.css -o ./styles.css --watch",
+    "build": "tailwindcss -i ./input.css -o ./styles.css",
+    "serve": "node ./server.js",
+    "pages:build": "npm run build && node ./scripts/build-pages.js",
+    "pages:deploy": "npm run pages:build && npx wrangler pages deploy ./dist"
+  },
+  "keywords": [],
+  "author": "Rajendra Khope",
+  "license": "ISC",
+  "description": "Check the version of the services in the cluster",
+  "dependencies": {
+    "@tailwindcss/cli": "^4.2.4",
+    "daisyui": "^5.5.19",
+    "tailwindcss": "^4.2.4"
+  },
+  "devDependencies": {
+    "wrangler": "^4.84.1"
+  }
+}

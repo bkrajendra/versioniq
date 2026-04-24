@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VersionIQ</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="min-h-screen bg-base-200 text-base-content">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <div class="h-9 w-9 rounded-xl bg-primary/15 ring-1 ring-primary/20"></div>
+            <div>
+              <h1 class="text-xl font-semibold tracking-tight">VersionIQ</h1>
+              <p class="text-sm text-base-content/70">
+                Pick an instance, fetch actuator info, and see versions at a glance.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-2">
+          <div class="flex w-full items-center gap-2 sm:w-auto">
+            <span class="text-xs text-base-content/70">Instance</span>
+            <select id="instanceSelect" class="select select-bordered w-full bg-base-100 sm:w-80"></select>
+          </div>
+
+          <div class="flex gap-2">
+            <button id="refreshBtn" class="btn btn-primary btn-circle btn-sm sm:btn-md" aria-label="Refresh">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="h-4 w-4 sm:h-5 sm:w-5"
+              >
+                <path d="M21 12a9 9 0 0 1-9 9 9 9 0 0 1-8.66-6" />
+                <path d="M3 12a9 9 0 0 1 9-9 9 9 0 0 1 8.66 6" />
+                <path d="M21 3v6h-6" />
+                <path d="M3 21v-6h6" />
+              </svg>
+            </button>
+            <button id="settingsBtn" class="btn btn-ghost btn-sm sm:btn-md">
+              Settings
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="mt-6">
+        <section id="emptyState" class="hidden">
+          <div class="rounded-2xl border border-base-300 bg-base-100 p-6">
+            <h2 class="text-base font-semibold">No instances yet</h2>
+            <p class="mt-1 text-sm text-base-content/70">
+              Add an instance (base URL + credentials) and services to start.
+            </p>
+            <button id="emptyStateAddBtn" class="btn btn-primary mt-4">Open Settings</button>
+          </div>
+        </section>
+
+        <section id="dashboard" class="space-y-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="text-sm text-base-content/70">
+              <span id="instanceMeta"></span>
+            </div>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
+              <label class="input input-bordered flex items-center gap-2 bg-base-100">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="h-4 w-4 opacity-60"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M21 21l-4.35-4.35" />
+                </svg>
+                <input
+                  id="serviceSearch"
+                  type="search"
+                  class="grow"
+                  placeholder="Search services…"
+                  autocomplete="off"
+                />
+              </label>
+
+              <div class="flex items-center gap-2">
+                <div id="lastUpdated" class="text-xs text-base-content/60"></div>
+                <button id="copyInstanceBtn" class="btn btn-outline btn-xs">Copy URLs</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="serviceGrid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </section>
+      </main>
+
+      <footer class="mt-10 flex items-center justify-center py-4">
+        <div class="text-center text-xs text-base-content/60">
+          <span class="font-mono">Designed with</span>
+          <span class="badge badge-ghost mx-1 align-middle">Team Love</span>
+          <span class="font-mono">— By Rajendra</span>
+          <span class="font-mono opacity-70"> · shipped@main</span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Settings modal -->
+    <dialog id="settingsModal" class="modal">
+      <div class="modal-box w-11/12 max-w-5xl bg-base-100">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h3 class="text-lg font-semibold">Settings</h3>
+            <p class="mt-1 text-sm text-base-content/70">
+              Manage instances, services, and credentials. Saved locally in your browser.
+            </p>
+          </div>
+          <form method="dialog">
+            <button class="btn btn-ghost btn-sm" aria-label="Close settings">✕</button>
+          </form>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div class="lg:col-span-4">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-semibold text-base-content/80">Instances</h4>
+              <button id="addInstanceBtn" class="btn btn-primary btn-xs">Add</button>
+            </div>
+
+            <div id="instanceList" class="mt-2 space-y-2"></div>
+          </div>
+
+          <div class="lg:col-span-8">
+            <div class="rounded-2xl border border-base-300 bg-base-200/40 p-4">
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h4 class="text-sm font-semibold text-base-content/80">Selected instance</h4>
+                  <p id="selectedInstanceHint" class="text-xs text-base-content/60">
+                    Select an instance on the left to edit.
+                  </p>
+                </div>
+                <div class="flex gap-2">
+                  <button id="deleteInstanceBtn" class="btn btn-outline btn-sm btn-error">
+                    Delete
+                  </button>
+                  <button id="saveInstanceBtn" class="btn btn-primary btn-sm">Save</button>
+                </div>
+              </div>
+
+              <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label class="form-control">
+                  <div class="label py-1"><span class="label-text">Instance name</span></div>
+                  <input id="instanceName" class="input input-bordered bg-base-100" placeholder="app-cloud-1" />
+                </label>
+
+                <label class="form-control">
+                  <div class="label py-1"><span class="label-text">Base URL</span></div>
+                  <input
+                    id="instanceBaseUrl"
+                    class="input input-bordered bg-base-100"
+                    placeholder="https://app-cloud-1.confluxsys.uk"
+                    inputmode="url"
+                  />
+                </label>
+
+                <label class="form-control">
+                  <div class="label py-1"><span class="label-text">Username</span></div>
+                  <input id="instanceUser" class="input input-bordered bg-base-100" placeholder="PBULE" autocomplete="username" />
+                </label>
+
+                <label class="form-control">
+                  <div class="label py-1"><span class="label-text">Password</span></div>
+                  <input
+                    id="instancePass"
+                    class="input input-bordered bg-base-100"
+                    placeholder="password1"
+                    type="password"
+                    autocomplete="current-password"
+                  />
+                </label>
+              </div>
+
+              <div class="mt-5">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h4 class="text-sm font-semibold text-base-content/80">Services</h4>
+                    <p class="text-xs text-base-content/60">
+                      Context path is appended to the base URL; actuator path defaults to <code class="px-1">/actuator/info</code>.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="mt-3 overflow-x-auto rounded-2xl border border-base-300 bg-base-100">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th>Service</th>
+                        <th>Context path</th>
+                        <th>Actuator path</th>
+                        <th class="w-24"></th>
+                      </tr>
+                    </thead>
+                    <tbody id="servicesTableBody"></tbody>
+                  </table>
+                </div>
+
+                <div class="mt-3 flex justify-end">
+                  <button id="addServiceBtn" class="btn btn-outline btn-sm">Add service</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-action">
+          <form method="dialog" class="flex w-full items-center justify-between">
+            <button id="exportBtn" class="btn btn-ghost">Export JSON</button>
+            <div class="flex gap-2">
+              <label class="btn btn-ghost">
+                Import JSON
+                <input id="importInput" type="file" accept="application/json" class="hidden" />
+              </label>
+              <button class="btn btn-primary">Done</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    </dialog>
+
+    <!-- Service details modal -->
+    <dialog id="detailsModal" class="modal">
+      <div class="modal-box max-w-3xl bg-base-100">
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-1">
+            <h3 id="detailsTitle" class="text-lg font-semibold">Service details</h3>
+            <p id="detailsSubtitle" class="text-sm text-base-content/70"></p>
+          </div>
+          <form method="dialog">
+            <button class="btn btn-ghost btn-sm" aria-label="Close details">✕</button>
+          </form>
+        </div>
+
+        <div class="mt-4 space-y-3">
+          <div class="rounded-2xl border border-base-300 bg-base-200/40 p-3 text-sm">
+            <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <div class="font-medium">Request</div>
+              <button id="copyCurlBtn" class="btn btn-outline btn-xs">Copy curl</button>
+            </div>
+            <div class="mt-2 font-mono text-xs text-base-content/80">
+              <div id="detailsUrl"></div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-base-300 bg-base-100 p-3">
+            <div class="flex items-center justify-between">
+              <div class="text-sm font-medium">Response</div>
+              <button id="copyJsonBtn" class="btn btn-outline btn-xs">Copy JSON</button>
+            </div>
+            <pre id="detailsJson" class="mt-2 overflow-auto rounded-xl bg-base-200 p-3 text-xs leading-5"></pre>
+          </div>
+        </div>
+      </div>
+      <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    </dialog>
+
+    <div id="toastHost" class="toast toast-top toast-end z-50"></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
+
